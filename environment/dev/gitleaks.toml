@@ -1,0 +1,7 @@
+[[rules]]
+id = "terraform-admin-password"
+description = "Hardcoded Terraform admin password"
+
+regex = '''admin_password\s*=\s*".+"'''
+
+tags = ["terraform","password"]
