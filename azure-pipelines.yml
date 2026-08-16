@@ -21,14 +21,13 @@ steps:
 - script: |
     terraform fmt -check -recursive
   displayName: Terraform Format Check
-  workingDirectory: pipeline
 
 - script: |
     terraform init -backend=false
   displayName: Terraform Init
-  workingDirectory: pipeline/environment/staging
+  workingDirectory: environment/staging
 
 - script: |
     terraform validate
   displayName: Terraform Validate
-  workingDirectory: pipeline/environment/staging
+  workingDirectory: environment/staging
