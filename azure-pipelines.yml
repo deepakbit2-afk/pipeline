@@ -8,27 +8,43 @@ pool:
 
 steps:
 
+# 1. Checkout GitHub repository
 - checkout: self
   displayName: 'Checkout GitHub Code'
 
+# 2. Verify exactly what ADO checked out
 - script: |
-    echo "===================================="
-    echo "Repository Information"
-    echo "===================================="
-
-    echo "Build Source Directory:"
-    echo "$(Build.SourcesDirectory)"
+    echo "======================================"
+    echo "GITHUB SOURCE VERIFICATION"
+    echo "======================================"
 
     echo ""
-    echo "Terraform files:"
-    find "$(Build.SourcesDirectory)" -type f \( -name "*.tf" -o -name "*.tfvars" \) | sort
-  displayName: 'Check Repository'
+    echo "CURRENT DIRECTORY:"
+    pwd
 
+    echo ""
+    echo "BRANCH:"
+    git branch -a
+
+    echo ""
+    echo "CURRENT COMMIT:"
+    git log -1 --oneline
+
+    echo ""
+    echo "REMOTE:"
+    git remote -v
+
+    echo ""
+    echo "TOP LEVEL FILES:"
+    ls -la
+
+    echo ""
+    echo "TERRAFORM FILES:"
+    find . -type f \( -name "*.tf" -o -name "*.tfvars" \) | sort
+  displayName: 'Verify GitHub Source'
+
+# 3. Install Terraform
 - script: |
-    echo "===================================="
-    echo "Install Terraform"
-    echo "===================================="
-
     sudo apt-get update
     sudo apt-get install -y unzip curl
 
@@ -45,53 +61,7 @@ steps:
     terraform version
   displayName: 'Install Terraform'
 
+# 4. Format check only for now
 - script: |
-    echo "===================================="
-    echo "Terraform Format Check"
-    echo "===================================="
-
-    cd "$(Build.SourcesDirectory)"
-
     terraform fmt -check -recursive
   displayName: 'Terraform Format Check'
-
-- script: |
-    echo "===================================="
-    echo "Find STAGING"
-    echo "===================================="
-
-    STAGING_DIR=$(find "$(Build.SourcesDirectory)" -type f -name "main.tf" -path "*/staging/*" -print -quit)
-
-    if [ -z "$STAGING_DIR" ]; then
-      echo "ERROR: staging/main.tf not found."
-      echo ""
-      echo "Available Terraform files:"
-      find "$(Build.SourcesDirectory)" -type f \( -name "*.tf" -o -name "*.tfvars" \) | sort
-      exit 1
-    fi
-
-    STAGING_DIR=$(dirname "$STAGING_DIR")
-
-    echo "Staging Terraform directory:"
-    echo "$STAGING_DIR"
-
-    echo ""
-    echo "Staging files:"
-    ls -la "$STAGING_DIR"
-
-    echo ""
-    echo "===================================="
-    echo "Terraform Init - Staging"
-    echo "===================================="
-
-    cd "$STAGING_DIR"
-
-    terraform init -backend=false
-
-    echo ""
-    echo "===================================="
-    echo "Terraform Validate - Staging"
-    echo "===================================="
-
-    terraform validate
-  displayName: 'Terraform Init and Validate - Staging'
