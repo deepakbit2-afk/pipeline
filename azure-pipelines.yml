@@ -1,77 +1,103 @@
 trigger:
-  - main
+  branches:
+    include:
+      - main
 
 pool:
   vmImage: ubuntu-latest
 
 steps:
 
+# --------------------------------------------------
+# STEP 1: Checkout GitHub Code
+# --------------------------------------------------
 - checkout: self
-  displayName: Checkout GitHub Code
+  displayName: 'Checkout GitHub Code'
 
+# --------------------------------------------------
+# STEP 2: Show Repository Structure
+# --------------------------------------------------
 - script: |
+    echo "======================================"
+    echo "Repository Structure"
+    echo "======================================"
+
+    pwd
+
+    echo "Source directory:"
+    echo "$(Build.SourcesDirectory)"
+
+    echo "Files:"
+    find "$(Build.SourcesDirectory)" -maxdepth 4 -type f | sort
+  displayName: 'Check Repository Files'
+
+# --------------------------------------------------
+# STEP 3: Install Terraform
+# --------------------------------------------------
+- script: |
+    echo "======================================"
+    echo "Installing Terraform"
+    echo "======================================"
+
     sudo apt-get update
     sudo apt-get install -y unzip curl
 
-    curl -fsSLo terraform.zip https://releases.hashicorp.com/terraform/1.13.2/terraform_1.13.2_linux_amd64.zip
+    TERRAFORM_VERSION="1.13.3"
 
-    unzip -o terraform.zip
-    sudo mv terraform /usr/local/bin/terraform
+    curl -fsSL \
+      "https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/terraform_${TERRAFORM_VERSION}_linux_amd64.zip" \
+      -o /tmp/terraform.zip
+
+    unzip -o /tmp/terraform.zip -d /tmp/terraform
+
+    sudo mv /tmp/terraform/terraform /usr/local/bin/terraform
 
     terraform version
-  displayName: Install Terraform
+  displayName: 'Install Terraform'
 
-
+# --------------------------------------------------
+# STEP 4: Terraform Format Check
+# --------------------------------------------------
 - script: |
-    echo "===================================="
-    echo "Searching for STAGING Terraform folder"
-    echo "===================================="
-
-    STAGING_DIR=$(find . -type f -path "*/staging/main.tf" -print -quit | xargs -r dirname)
-
-    if [ -z "$STAGING_DIR" ]; then
-      echo "ERROR: staging/main.tf was not found"
-      echo "Terraform files available:"
-      find . -type f \( -name "*.tf" -o -name "*.tfvars" \) -print
-      exit 1
-    fi
-
-    echo "Staging Terraform directory found:"
-    echo "$STAGING_DIR"
-
-    echo "##vso[task.setvariable variable=STAGING_DIR]$STAGING_DIR"
-  displayName: Find Staging Terraform Directory
-
-
-- script: |
-    echo "Running Terraform Format Check"
     terraform fmt -check -recursive
-  displayName: Terraform Format Check
+  workingDirectory: '$(Build.SourcesDirectory)/pipeline'
+  displayName: 'Terraform Format Check'
 
-
+# --------------------------------------------------
+# STEP 5: Terraform Init - STAGING
+# --------------------------------------------------
 - script: |
-    echo "===================================="
-    echo "Terraform Init - Staging"
-    echo "===================================="
+    echo "======================================"
+    echo "Terraform Init - STAGING"
+    echo "======================================"
 
-    echo "Working directory:"
-    echo "$(STAGING_DIR)"
-
-    cd "$(STAGING_DIR)"
+    pwd
+    ls -la
 
     terraform init -backend=false
-  displayName: Terraform Init - Staging
+  workingDirectory: '$(Build.SourcesDirectory)/pipeline/environment/staging'
+  displayName: 'Terraform Init - Staging'
 
-
+# --------------------------------------------------
+# STEP 6: Terraform Validate - STAGING
+# --------------------------------------------------
 - script: |
-    echo "===================================="
-    echo "Terraform Validate - Staging"
-    echo "===================================="
-
-    echo "Working directory:"
-    echo "$(STAGING_DIR)"
-
-    cd "$(STAGING_DIR)"
+    echo "======================================"
+    echo "Terraform Validate - STAGING"
+    echo "======================================"
 
     terraform validate
-  displayName: Terraform Validate - Staging
+  workingDirectory: '$(Build.SourcesDirectory)/pipeline/environment/staging'
+  displayName: 'Terraform Validate - Staging'
+
+# --------------------------------------------------
+# STEP 7: Terraform Plan - STAGING
+# --------------------------------------------------
+- script: |
+    echo "======================================"
+    echo "Terraform Plan - STAGING"
+    echo "======================================"
+
+    terraform plan -var-file="terraform.tfvars"
+  workingDirectory: '$(Build.SourcesDirectory)/pipeline/environment/staging'
+  displayName: 'Terraform Plan - Staging'
