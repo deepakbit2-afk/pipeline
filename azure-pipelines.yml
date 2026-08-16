@@ -1,0 +1,32 @@
+trigger:
+  branches:
+    include:
+      - main
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+
+- checkout: self
+  displayName: Checkout GitHub code
+
+- task: TerraformInstaller@1
+  displayName: Install Terraform
+  inputs:
+    terraformVersion: 'latest'
+
+- script: |
+    terraform fmt -check -recursive
+  displayName: Terraform Format Check
+  workingDirectory: pipeline
+
+- script: |
+    terraform init -backend=false
+  displayName: Terraform Init
+  workingDirectory: pipeline/environment/staging
+
+- script: |
+    terraform validate
+  displayName: Terraform Validate
+  workingDirectory: pipeline/environment/staging
