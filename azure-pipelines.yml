@@ -1,0 +1,67 @@
+trigger:
+  branches:
+    include:
+      - main
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+
+# 1. Checkout GitHub repository
+- checkout: self
+  displayName: 'Checkout GitHub Code'
+
+# 2. Verify exactly what ADO checked out
+- script: |
+    echo "======================================"
+    echo "GITHUB SOURCE VERIFICATION"
+    echo "======================================"
+
+    echo ""
+    echo "CURRENT DIRECTORY:"
+    pwd
+
+    echo ""
+    echo "BRANCH:"
+    git branch -a
+
+    echo ""
+    echo "CURRENT COMMIT:"
+    git log -1 --oneline
+
+    echo ""
+    echo "REMOTE:"
+    git remote -v
+
+    echo ""
+    echo "TOP LEVEL FILES:"
+    ls -la
+
+    echo ""
+    echo "TERRAFORM FILES:"
+    find . -type f \( -name "*.tf" -o -name "*.tfvars" \) | sort
+  displayName: 'Verify GitHub Source'
+
+# 3. Install Terraform
+- script: |
+    sudo apt-get update
+    sudo apt-get install -y unzip curl
+
+    TERRAFORM_VERSION="1.13.3"
+
+    curl -fsSL \
+      "https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/terraform_${TERRAFORM_VERSION}_linux_amd64.zip" \
+      -o /tmp/terraform.zip
+
+    unzip -o /tmp/terraform.zip -d /tmp/terraform
+
+    sudo mv /tmp/terraform/terraform /usr/local/bin/terraform
+
+    terraform version
+  displayName: 'Install Terraform'
+
+# 4. Format check only for now
+- script: |
+    terraform fmt -check -recursive
+  displayName: 'Terraform Format Check'
