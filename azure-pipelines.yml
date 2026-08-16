@@ -8,36 +8,26 @@ pool:
 
 steps:
 
-# --------------------------------------------------
-# STEP 1: Checkout GitHub Code
-# --------------------------------------------------
+# 1. Checkout GitHub
 - checkout: self
   displayName: 'Checkout GitHub Code'
 
-# --------------------------------------------------
-# STEP 2: Show Repository Structure
-# --------------------------------------------------
+# 2. Show actual files
 - script: |
     echo "======================================"
-    echo "Repository Structure"
+    echo "CHECKING REPOSITORY"
     echo "======================================"
-
     pwd
-
-    echo "Source directory:"
+    echo "Build Sources Directory:"
     echo "$(Build.SourcesDirectory)"
-
-    echo "Files:"
+    echo ""
+    echo "Repository files:"
     find "$(Build.SourcesDirectory)" -maxdepth 4 -type f | sort
   displayName: 'Check Repository Files'
 
-# --------------------------------------------------
-# STEP 3: Install Terraform
-# --------------------------------------------------
+# 3. Install Terraform
 - script: |
-    echo "======================================"
-    echo "Installing Terraform"
-    echo "======================================"
+    echo "Installing Terraform..."
 
     sudo apt-get update
     sudo apt-get install -y unzip curl
@@ -55,49 +45,41 @@ steps:
     terraform version
   displayName: 'Install Terraform'
 
-# --------------------------------------------------
-# STEP 4: Terraform Format Check
-# --------------------------------------------------
+# 4. Terraform Format
 - script: |
     terraform fmt -check -recursive
-  workingDirectory: '$(Build.SourcesDirectory)/pipeline'
+  workingDirectory: '$(Build.SourcesDirectory)'
   displayName: 'Terraform Format Check'
 
-# --------------------------------------------------
-# STEP 5: Terraform Init - STAGING
-# --------------------------------------------------
+# 5. Terraform Init - STAGING
 - script: |
     echo "======================================"
-    echo "Terraform Init - STAGING"
+    echo "TERRAFORM INIT - STAGING"
     echo "======================================"
 
     pwd
     ls -la
 
     terraform init -backend=false
-  workingDirectory: '$(Build.SourcesDirectory)/pipeline/environment/staging'
+  workingDirectory: '$(Build.SourcesDirectory)/environment/staging'
   displayName: 'Terraform Init - Staging'
 
-# --------------------------------------------------
-# STEP 6: Terraform Validate - STAGING
-# --------------------------------------------------
+# 6. Terraform Validate - STAGING
 - script: |
     echo "======================================"
-    echo "Terraform Validate - STAGING"
+    echo "TERRAFORM VALIDATE - STAGING"
     echo "======================================"
 
     terraform validate
-  workingDirectory: '$(Build.SourcesDirectory)/pipeline/environment/staging'
+  workingDirectory: '$(Build.SourcesDirectory)/environment/staging'
   displayName: 'Terraform Validate - Staging'
 
-# --------------------------------------------------
-# STEP 7: Terraform Plan - STAGING
-# --------------------------------------------------
+# 7. Terraform Plan - STAGING
 - script: |
     echo "======================================"
-    echo "Terraform Plan - STAGING"
+    echo "TERRAFORM PLAN - STAGING"
     echo "======================================"
 
     terraform plan -var-file="terraform.tfvars"
-  workingDirectory: '$(Build.SourcesDirectory)/pipeline/environment/staging'
+  workingDirectory: '$(Build.SourcesDirectory)/environment/staging'
   displayName: 'Terraform Plan - Staging'
