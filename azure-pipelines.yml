@@ -19,16 +19,15 @@ steps:
   displayName: Install Terraform
 
 - script: |
-    echo "===== REPOSITORY STRUCTURE ====="
-    pwd
-    echo "===== ROOT FILES ====="
-    ls -la
-    echo "===== ALL DIRECTORIES ====="
-    find . -maxdepth 3 -type d
-    echo "===== TERRAFORM FILES ====="
-    find . -name "*.tf" -o -name "*.tfvars"
-  displayName: Show Repository Structure
-
-- script: |
     terraform fmt -check -recursive
   displayName: Terraform Format Check
+
+- script: |
+    terraform init -backend=false
+  displayName: Terraform Init - Staging
+  workingDirectory: environment/staging
+
+- script: |
+    terraform validate
+  displayName: Terraform Validate - Staging
+  workingDirectory: environment/staging
